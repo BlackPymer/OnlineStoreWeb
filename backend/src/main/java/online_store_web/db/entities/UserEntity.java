@@ -1,4 +1,4 @@
-package online_store_web.db.hibernate.entities;
+package online_store_web.db.entities;
 
 import jakarta.persistence.*;
 
