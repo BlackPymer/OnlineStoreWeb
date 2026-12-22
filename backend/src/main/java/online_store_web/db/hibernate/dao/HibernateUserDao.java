@@ -1,14 +1,21 @@
 package online_store_web.db.hibernate.dao;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import online_store_web.db.dao.UserDao;
+import online_store_web.exceptions.db.DataAccessException;
 import online_store_web.db.hibernate.HibernateUtil;
 import online_store_web.db.entities.UserEntity;
 
 public class HibernateUserDao implements UserDao {
     @Override
     public Long findIdByEmail(String email) {
-        return 0L;
+        try (EntityManager em = HibernateUtil.open()) {
+            return em.createQuery("select u.id from UserEntity u where u.email = :email", Long.class)
+                    .setParameter("email", email)
+                    .setMaxResults(1)
+                    .getResultList().getFirst();
+        }
     }
 
     @Override
@@ -28,13 +35,24 @@ public class HibernateUserDao implements UserDao {
             return em.createQuery("select u from UserEntity u where u.email = :email", UserEntity.class)
                     .setParameter("email", email)
                     .setMaxResults(1)
-                    .getResultList().get(0);
+                    .getResultList().getFirst();
         }
     }
 
     @Override
     public void save(UserEntity user) {
-
+        try (EntityManager em = HibernateUtil.open()) {
+            em.getTransaction().begin();
+            try {
+                em.persist(user);
+                em.getTransaction().commit();
+            } catch (PersistenceException e) {
+                em.getTransaction().rollback();
+                throw e;
+            }
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
     }
 
 

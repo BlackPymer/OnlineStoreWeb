@@ -1,4 +1,4 @@
 package online_store_web.dto.auth;
 
-public class LoginResponse {
+public record LoginResponse (String token){
 }
