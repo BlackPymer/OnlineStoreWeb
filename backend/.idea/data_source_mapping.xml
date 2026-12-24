@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/src/main/java/online_store_web/db/sql/schemas/categories.sql" value="7f5e5387-fa23-483f-b7b1-06822fd4d3bc" />
+    <file url="file://$PROJECT_DIR$/src/main/java/online_store_web/db/sql/schemas/product.sql" value="7f5e5387-fa23-483f-b7b1-06822fd4d3bc" />
     <file url="file://$PROJECT_DIR$/src/main/java/online_store_web/db/sql/schemas/user.sql" value="7f5e5387-fa23-483f-b7b1-06822fd4d3bc" />
+    <file url="file://$PROJECT_DIR$/src/main/java/online_store_web/db/sql/seeds/categories_seed1.sql" value="7f5e5387-fa23-483f-b7b1-06822fd4d3bc" />
+    <file url="file://$PROJECT_DIR$/src/main/java/online_store_web/db/sql/seeds/products_products1.sql" value="7f5e5387-fa23-483f-b7b1-06822fd4d3bc" />
   </component>
 </project>

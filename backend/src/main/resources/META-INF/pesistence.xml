@@ -5,6 +5,10 @@
              https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
              version="3.0">
     <persistence-unit name="online-store-web">
+        <class>online_store_web.db.entities.UserEntity</class>
+        <class>online_store_web.db.entities.ProductEntity</class>
+        <class>online_store_web.db.entities.OrderEntity</class>
+        <class>online_store_web.db.entities.CategoryEntity</class>
         <properties>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/online-store"/>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

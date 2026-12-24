@@ -35,7 +35,6 @@ public class LoginServlet extends HttpServlet {
 
             PrintWriter Output = response.getWriter();
             Output.write("No JSON body provided");
-            return;
         } catch (LoginException e) {
             response.setStatus(401);
             response.setContentType("text/plain; charset=UTF-8");
