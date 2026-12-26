@@ -47,4 +47,9 @@ public class CategoryEntity {
         if (!(o instanceof CategoryEntity other)) return false;
         return Objects.equals(id, other.id) && Objects.equals(name, other.name);
     }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, name);
+    }
 }
