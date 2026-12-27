@@ -2,3 +2,28 @@
 Токен браузер сохраняет и после закрытия вкладок сайта забывает его. Пока вкладка помнит о нем, во все запросы помимо логина
 передавать в query этот токен как ?token=*some symbols*, это и будет наш аналог jwt токена (знаю не безопасно, но тз вообще не
 требует подобного)
+
+Каталог (все запросы GET, токен передаётся в query как ?token=*some symbols*):
+1) GET /catalog?token=*some symbols*
+   Список всех категорий с количеством товаров в каждой.
+   Ответ 200, application/json:
+   {"categories":[{"id":1,"name":"Периферия","productsCount":3},{"id":2,"name":"Мониторы","productsCount":1}]}
+   При ошибке загрузки — 500, text/plain: "Error in catalog loading: <причина>".
+
+2) GET /catalog/{categoryId}?token=*some symbols*
+   Список товаров категории, где {categoryId} — id категории.
+   Ответ 200, application/json:
+   {"products":[{"id":1,"name":"Клавиатура","description":"Проводная, тихие клавиши","price":60.00}]}
+   При ошибке загрузки — 500, text/plain: "Error in catalog page: <причина>".
+
+3) GET /catalog/{categoryId}?token=*some symbols*&productId={productId}
+   Карточка товара, где {categoryId} — id категории, {productId} — id товара.
+   Ответ 200, application/json:
+   {"id":1,"name":"Клавиатура","description":"Проводная, тихие клавиши","price":60.00}
+   Если товар не найден — 404, text/plain: "Product not found".
+   Если productId не число — 400, text/plain: "Invalid productId: <значение>".
+   При ошибке загрузки — 500, text/plain: "Error in catalog page: <причина>".
+
+Если id в пути не число — 400, text/plain: "Invalid id: <значение>".
+
+Для несуществующего пути под /catalog/* — 404, text/plain: "Resource not found: <path>".

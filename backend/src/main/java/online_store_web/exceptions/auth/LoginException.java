@@ -1,4 +1,4 @@
-package online_store_web.exceptions.login;
+package online_store_web.exceptions.auth;
 
 import online_store_web.exceptions.OnlineStoreWebException;
 
