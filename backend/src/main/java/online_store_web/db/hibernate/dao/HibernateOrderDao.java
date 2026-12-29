@@ -11,7 +11,7 @@ import java.util.List;
 
 public class HibernateOrderDao implements OrderDao {
     @Override
-    public void createOrder(OrderEntity order) {
+    public void save(OrderEntity order) {
         try (EntityManager em = HibernateUtil.open()) {
             em.getTransaction().begin();
             try {
@@ -37,10 +37,10 @@ public class HibernateOrderDao implements OrderDao {
 
     @Override
     public List<OrderEntity> getOrderHistoryByUserId(long userId) {
-        try(EntityManager em = HibernateUtil.open()){
+        try (EntityManager em = HibernateUtil.open()) {
             return em.createQuery("SELECT o FROM OrderEntity o WHERE o.user.id = :userId", OrderEntity.class)
-              .setParameter("userId", userId)
-              .getResultList();
+                    .setParameter("userId", userId)
+                    .getResultList();
         }
     }
 }

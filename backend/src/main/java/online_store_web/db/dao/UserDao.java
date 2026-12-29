@@ -10,4 +10,5 @@ public interface UserDao {
     UserEntity findByEmail(String email);
 
     void save(UserEntity user);
+
 }

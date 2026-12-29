@@ -52,9 +52,9 @@ public final class TokenWorker {
         }
     }
 
-    public static UserEntity decryptToken(String token) {
+    public static String decryptToken(String token) {
         try {
-            return new UserEntity(decrypt(token));
+            return decrypt(token);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             throw new IllegalStateException("Failed to decrypt token", e);
         }

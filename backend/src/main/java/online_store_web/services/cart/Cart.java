@@ -8,7 +8,8 @@ public class Cart {
         items = new java.util.HashMap<>();
     }
     public void addItem(Long itemId, Integer quantity) {
-        items.put(itemId, quantity);
+         Integer lastQuantity = items.getOrDefault(itemId, 0);
+         items.put(itemId, lastQuantity + quantity);
     }
     public void removeItem(Long itemId) {
         items.remove(itemId);
@@ -21,5 +22,8 @@ public class Cart {
     }
     public void clear() {
         items.clear();
+    }
+    public void updateItemQuantity(Long itemId, Integer quantity) {
+        items.put(itemId, quantity);
     }
 }

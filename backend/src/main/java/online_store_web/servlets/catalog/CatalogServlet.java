@@ -1,6 +1,6 @@
 package online_store_web.servlets.catalog;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,38 +13,38 @@ import online_store_web.exceptions.catalog.ProductNotFoundException;
 import online_store_web.services.catalog.CatalogService;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 
 @WebServlet("/catalog/*")
 public class CatalogServlet extends HttpServlet {
     private final CatalogService catalogService = new CatalogService();
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         String pathInfo = req.getPathInfo();
         switch (pathInfo) {
-            case null -> handleCategories(resp);
-            case String s when s.matches("/\\d+") -> handleCatalogPage(req, resp, s);
-            default -> writeText(resp, 404, "Resource not found: " + pathInfo);
+            case null -> showCategories(req, resp);
+            case String s when s.matches("/\\d+") -> showCatalogPage(req, resp, s);
+            default -> resp.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
         }
     }
 
-    private void handleCategories(HttpServletResponse resp) throws IOException {
+    private void showCategories(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         try {
             CategoryList lst = catalogService.getCategories();
-            writeJson(resp, lst);
+            req.setAttribute("categories", lst.categories());
+            req.getRequestDispatcher("/WEB-INF/catalog/categories.jsp").forward(req, resp);
         } catch (CatalogLoadingException e) {
-            writeText(resp, 500, "Error in catalog loading: " + e.getMessage());
+            resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Не удалось загрузить каталог");
         }
     }
 
-    private void handleCatalogPage(HttpServletRequest req, HttpServletResponse resp, String path) throws IOException {
+    private void showCatalogPage(HttpServletRequest req, HttpServletResponse resp, String path)
+            throws IOException, ServletException {
         long id;
         try {
             id = Long.parseLong(path.substring(1));
         } catch (NumberFormatException e) {
-            writeText(resp, 400, "Invalid id: " + path.substring(1));
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "некорректный id");
             return;
         }
 
@@ -55,33 +55,22 @@ public class CatalogServlet extends HttpServlet {
                 try {
                     productId = Long.parseLong(productIdStr);
                 } catch (NumberFormatException e) {
-                    writeText(resp, 400, "Invalid productId: " + productIdStr);
+                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "некорректный id товара");
                     return;
                 }
                 ProductDto product = catalogService.getProduct(productId);
-                writeJson(resp, product);
+                req.setAttribute("product", product);
+                req.getRequestDispatcher("/WEB-INF/catalog/product.jsp").forward(req, resp);
             } else {
                 ProductList lst = catalogService.getCategoryProducts(id);
-                writeJson(resp, lst);
+                req.setAttribute("categoryId", id);
+                req.setAttribute("products", lst.products());
+                req.getRequestDispatcher("/WEB-INF/catalog/category.jsp").forward(req, resp);
             }
         } catch (ProductNotFoundException e) {
-            writeText(resp, 404, "Product not found");
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
         } catch (CatalogLoadingException e) {
-            writeText(resp, 500, "Error in catalog page: " + e.getMessage());
+            resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Не удалось загрузить каталог");
         }
-    }
-
-    private void writeJson(HttpServletResponse resp, Object body) throws IOException {
-        resp.setStatus(200);
-        resp.setContentType("application/json");
-        resp.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(resp.getWriter(), body);
-    }
-
-    private void writeText(HttpServletResponse resp, int status, String text) throws IOException {
-        resp.setStatus(status);
-        resp.setContentType("text/plain; charset=UTF-8");
-        PrintWriter out = resp.getWriter();
-        out.write(text);
     }
 }

@@ -3,30 +3,32 @@
 передавать в query этот токен как ?token=*some symbols*, это и будет наш аналог jwt токена (знаю не безопасно, но тз вообще не
 требует подобного)
 
-Каталог (все запросы GET, токен передаётся в query как ?token=*some symbols*):
-1) GET /catalog?token=*some symbols*
-   Список всех категорий с количеством товаров в каждой.
-   Ответ 200, application/json:
-   {"categories":[{"id":1,"name":"Периферия","productsCount":3},{"id":2,"name":"Мониторы","productsCount":1}]}
-   При ошибке загрузки — 500, text/plain: "Error in catalog loading: <причина>".
+Каталог (JSP + HttpSession, только GET; токен из /login для этих страниц не используется):
+Ответы — серверный HTML (JSP, text/html; charset=UTF-8). Все суммы, сортировка и форматирование — в Java.
+Для GET-страниц сервлет делает forward на JSP из /WEB-INF/catalog/.
+1) GET /catalog
+   Главная каталога: категории по алфавиту с количеством товаров.
+   Java готовит для JSP: categories[{id, name, productsCount}].
+   JSP: /WEB-INF/catalog/categories.jsp.
+   При ошибке загрузки — 500 HTML.
 
-2) GET /catalog/{categoryId}?token=*some symbols*
-   Список товаров категории, где {categoryId} — id категории.
-   Ответ 200, application/json:
-   {"products":[{"id":1,"name":"Клавиатура","description":"Проводная, тихие клавиши","price":60.00}]}
-   При ошибке загрузки — 500, text/plain: "Error in catalog page: <причина>".
+2) GET /catalog/{categoryId}
+   Страница категории: товары по алфавиту (название, цена, ссылка на карточку).
+   Java готовит для JSP: categoryId, products[{id, name, description, priceFormatted, categoryId, categoryName}].
+   JSP: /WEB-INF/catalog/category.jsp.
+   Если товаров нет — «в этой категории пока нет товаров».
+   При ошибке загрузки — 500 HTML.
 
-3) GET /catalog/{categoryId}?token=*some symbols*&productId={productId}
-   Карточка товара, где {categoryId} — id категории, {productId} — id товара.
-   Ответ 200, application/json:
-   {"id":1,"name":"Клавиатура","description":"Проводная, тихие клавиши","price":60.00}
-   Если товар не найден — 404, text/plain: "Product not found".
-   Если productId не число — 400, text/plain: "Invalid productId: <значение>".
-   При ошибке загрузки — 500, text/plain: "Error in catalog page: <причина>".
+3) GET /catalog/{categoryId}?productId={productId}
+   Карточка товара: название, цена, категория, описание (пусто → «описания нет»).
+   Java готовит для JSP: product{id, name, description, priceFormatted, categoryId, categoryName}.
+   JSP: /WEB-INF/catalog/product.jsp.
+   На карточке форма POST /cart/add с полями productId и quantity.
+   Если товар не найден — 404 HTML «не найдено».
+   Если productId не число — 400 HTML.
+   При ошибке загрузки — 500 HTML.
 
-Если id в пути не число — 400, text/plain: "Invalid id: <значение>".
-
-Для несуществующего пути под /catalog/* — 404, text/plain: "Resource not found: <path>".
+Если categoryId в пути не число — 400 HTML. Для несуществующего пути под /catalog/* — 404 HTML «не найдено».
 
 Корзина и оформление заказа (JSP + HttpSession, PRG):
 Корзина хранится в HttpSession как Map<productId, quantity>. Названия и цены в сессии не хранятся — при каждом показе корзины и при оформлении они берутся из БД.

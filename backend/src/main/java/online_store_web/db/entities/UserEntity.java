@@ -16,6 +16,9 @@ public class UserEntity {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
+    @Column(name="name",nullable = false)
+    private String name;
+
     protected UserEntity() {
     }
 
