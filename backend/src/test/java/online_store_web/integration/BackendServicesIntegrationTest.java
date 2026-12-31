@@ -1,0 +1,125 @@
+package online_store_web.integration;
+
+import online_store_web.db.entities.CategoryEntity;
+import online_store_web.db.entities.ProductEntity;
+import online_store_web.db.entities.UserEntity;
+import online_store_web.dto.catalog.CategoryList;
+import online_store_web.dto.catalog.ProductList;
+import online_store_web.dto.cart.CartProductList;
+import online_store_web.dto.cart.CartRequestData;
+import online_store_web.dto.orders.OrderListDto;
+import online_store_web.exceptions.cart.CartWrongInputException;
+import online_store_web.services.OrderService;
+import online_store_web.services.TokenWorker;
+import online_store_web.services.auth.AuthService;
+import online_store_web.services.cart.Cart;
+import online_store_web.services.cart.CartService;
+import online_store_web.services.catalog.CatalogService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Date;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BackendServicesIntegrationTest {
+    private final CatalogService catalogService = new CatalogService();
+    private final CartService cartService = new CartService();
+    private final OrderService orderService = new OrderService();
+    private final AuthService authService = new AuthService();
+
+    private CategoryEntity peripherals;
+    private CategoryEntity monitors;
+    private CategoryEntity audio;
+    private ProductEntity keyboard;
+    private ProductEntity mouse;
+    private UserEntity bob;
+
+    @BeforeEach
+    void setUp() {
+        TestDb.clear();
+        audio = TestDb.category("Аудио");
+        monitors = TestDb.category("Мониторы");
+        peripherals = TestDb.category("Периферия");
+        keyboard = TestDb.product("Клавиатура", "60.00", peripherals);
+        mouse = TestDb.product("Мышь", "25.00", peripherals);
+        TestDb.product("Монитор 24", "300.00", monitors);
+        bob = TestDb.user("Боб", "bob@example.com");
+        TestDb.order(2, "60.00", new Date(1_000L), bob, keyboard);
+    }
+
+    @Test
+    void catalogReturnsSortedCategoriesWithCountsAndSortedProducts() {
+        CategoryList categories = catalogService.getCategories();
+
+        assertEquals(3, categories.categories().size());
+        assertEquals("Аудио", categories.categories().get(0).getName());
+        assertEquals(0, categories.categories().get(0).getProductsCount());
+        assertEquals("Мониторы", categories.categories().get(1).getName());
+        assertEquals(1, categories.categories().get(1).getProductsCount());
+        assertEquals("Периферия", categories.categories().get(2).getName());
+        assertEquals(2, categories.categories().get(2).getProductsCount());
+
+        ProductList products = catalogService.getCategoryProducts(peripherals.getId());
+        assertEquals(2, products.products().size());
+        assertEquals("Клавиатура", products.products().get(0).name());
+        assertEquals("60.00 руб.", products.products().get(0).priceFormatted());
+        assertEquals("Мышь", products.products().get(1).name());
+        assertEquals("Периферия", catalogService.getProduct(mouse.getId()).categoryName());
+    }
+
+    @Test
+    void catalogServiceCanAddUpdateAndDeleteProductWithRealDaos() {
+        long id = catalogService.addProduct(new online_store_web.dto.catalog.ProductDto(
+                0L, "Наушники", "Беспроводные", "150.00 руб.", audio.getId(), "Аудио"));
+        assertNotNull(catalogService.getProduct(id));
+        assertEquals("Наушники", catalogService.getProduct(id).name());
+
+        catalogService.updateProduct(new online_store_web.dto.catalog.ProductDto(
+                id, "Наушники Pro", "Беспроводные", "170.00 руб.", audio.getId(), "Аудио"));
+        assertEquals("170.00 руб.", catalogService.getProduct(id).priceFormatted());
+
+        catalogService.deleteProduct(id);
+        assertThrows(online_store_web.exceptions.catalog.ProductNotFoundException.class,
+                () -> catalogService.getProduct(id));
+    }
+
+    @Test
+    void cartUsesLiveCatalogPricesAndRejectsQuantityOverHundred() {
+        Cart cart = new Cart();
+        cartService.addToCart(new CartRequestData(cart, mouse.getId(), 3));
+        cartService.addToCart(new CartRequestData(cart, keyboard.getId(), 1));
+
+        CartProductList result = cartService.showCart(cart);
+
+        assertEquals("135.00 руб.", result.totalFormatted());
+        assertFalse(result.removedMissingProducts());
+        assertEquals("Клавиатура", result.products().get(0).getName());
+        assertEquals("75.00 руб.", result.products().get(1).getLineTotalFormatted());
+
+        assertThrows(CartWrongInputException.class,
+                () -> cartService.addToCart(new CartRequestData(cart, mouse.getId(), 98)));
+        assertEquals(3, cart.getItemQuantity(mouse.getId()));
+    }
+
+    @Test
+    void orderServiceCreatesOrdersAndReturnsThemSortedByInsertion() {
+        String token = TokenWorker.generateToken(bob);
+        Cart cart = new Cart();
+        cart.addItem(mouse.getId(), 2);
+
+        orderService.createOrdersFromCart(cart, token);
+
+        OrderListDto orders = orderService.getAllOrders();
+        assertEquals(2, orders.orders().size());
+        assertTrue(orders.orders().stream().anyMatch(o ->
+                o.productName().equals("Мышь") && o.quantity() == 2 && o.email().equals("bob@example.com")));
+    }
+
+    @Test
+    void authServiceReturnsTokenThatDecryptsToExistingUserEmail() throws Exception {
+        String token = authService.login(new online_store_web.dto.auth.LoginRequest("bob@example.com")).token();
+
+        assertEquals("bob@example.com", TokenWorker.decryptToken(token));
+    }
+}

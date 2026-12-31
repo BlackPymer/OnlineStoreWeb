@@ -1,6 +1,7 @@
 package online_store_web.services;
 
 import online_store_web.db.entities.UserEntity;
+import online_store_web.exceptions.auth.TokenDecryptionError;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -52,11 +53,11 @@ public final class TokenWorker {
         }
     }
 
-    public static String decryptToken(String token) {
+    public static String decryptToken(String token) throws TokenDecryptionError {
         try {
             return decrypt(token);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-            throw new IllegalStateException("Failed to decrypt token", e);
+            throw new TokenDecryptionError("Failed to decrypt token", e);
         }
     }
 

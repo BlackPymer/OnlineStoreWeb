@@ -26,6 +26,7 @@ public class ProductEntity {
         this.name = name;
         this.price = price;
         this.description = description;
+        this.category = category;
     }
 
     public Long getId() {

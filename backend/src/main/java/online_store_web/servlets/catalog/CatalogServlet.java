@@ -16,7 +16,15 @@ import java.io.IOException;
 
 @WebServlet("/catalog/*")
 public class CatalogServlet extends HttpServlet {
-    private final CatalogService catalogService = new CatalogService();
+    private final CatalogService catalogService;
+
+    public CatalogServlet() {
+        this(new CatalogService());
+    }
+
+    public CatalogServlet(CatalogService catalogService) {
+        this.catalogService = catalogService;
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {

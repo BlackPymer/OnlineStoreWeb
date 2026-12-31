@@ -25,7 +25,15 @@ public class CartServlet extends HttpServlet {
     private static final String MISSING_PRODUCTS_MESSAGE =
             "некоторые товары больше не продаются и убраны из корзины";
 
-    private final CartService cartService = new CartService();
+    private final CartService cartService;
+
+    public CartServlet() {
+        this(new CartService());
+    }
+
+    public CartServlet(CartService cartService) {
+        this.cartService = cartService;
+    }
 
     private void exceptionInWork(HttpServletResponse response, OnlineStoreWebException e) throws IOException {
         response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

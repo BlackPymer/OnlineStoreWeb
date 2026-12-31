@@ -10,6 +10,7 @@ import online_store_web.dto.catalog.CategoryDto;
 import online_store_web.dto.catalog.CategoryList;
 import online_store_web.dto.catalog.ProductDto;
 import online_store_web.dto.catalog.ProductList;
+import online_store_web.exceptions.ProductsLoadingException;
 import online_store_web.exceptions.catalog.CatalogLoadingException;
 import online_store_web.exceptions.catalog.ProductNotFoundException;
 import online_store_web.exceptions.db.DataAccessException;
@@ -21,8 +22,17 @@ import java.util.Comparator;
 import java.util.List;
 
 public class CatalogService {
-    private final ProductDao productDao = new HibernateProductDao();
-    private final CategoryDao categoryDao = new HibernateCategoryDao();
+    private final ProductDao productDao;
+    private final CategoryDao categoryDao;
+
+    public CatalogService() {
+        this(new HibernateProductDao(), new HibernateCategoryDao());
+    }
+
+    public CatalogService(ProductDao productDao, CategoryDao categoryDao) {
+        this.productDao = productDao;
+        this.categoryDao = categoryDao;
+    }
 
     public CategoryList getCategories() {
         try {
@@ -43,13 +53,24 @@ public class CatalogService {
         try {
             List<ProductEntity> products = productDao.getAllProductsByCategoryId(categoryId);
             products.sort(Comparator.comparing(ProductEntity::getName));
-            List<ProductDto> productDtoArrayList = new ArrayList<>(products.size());
-            for (ProductEntity cur : products) {
-                productDtoArrayList.add(toProductDto(cur));
-            }
+            List<ProductDto> productDtoArrayList = products.stream()
+                    .map(this::toProductDto)
+                    .toList();
             return new ProductList(productDtoArrayList);
         } catch (DataAccessException e) {
             throw new CatalogLoadingException(e.getMessage());
+        }
+    }
+
+    public ProductList getAllProducts() {
+        try {
+            List<ProductEntity> products = productDao.getAllProducts();
+            List<ProductDto> productDtoArrayList = products.stream()
+                    .map(this::toProductDto)
+                    .toList();
+            return new ProductList(productDtoArrayList);
+        } catch (DataAccessException e) {
+            throw new ProductsLoadingException(e.getMessage(), e);
         }
     }
 
@@ -65,6 +86,41 @@ public class CatalogService {
         }
     }
 
+    public void updateProduct(ProductDto productDto) {
+        try {
+            ProductEntity entity = productDao.getProduct(productDto.id());
+            entity.setName(productDto.name());
+            entity.setDescription(productDto.description());
+            entity.setPrice(parsePrice(productDto.priceFormatted()));
+            productDao.updateProduct(entity);
+        } catch (DataAccessException e) {
+            throw new ProductsLoadingException(e.getMessage(), e);
+        }
+    }
+
+    public long addProduct(ProductDto productDto) {
+        try {
+            CategoryEntity category = categoryDao.getCategoryById(productDto.categoryId());
+            ProductEntity productEntity = toProductEntity(productDto);
+            productDao.addProduct(productEntity);
+            return productEntity.getId();
+        } catch (DataAccessException e) {
+            throw new ProductsLoadingException(e.getMessage(), e);
+        }
+    }
+
+    public void deleteProduct(long productId) {
+        try {
+            ProductEntity productEntity = productDao.getProduct(productId);
+            if (productEntity == null) {
+                throw new ProductNotFoundException("Product not found");
+            }
+            productDao.deleteProduct(productEntity);
+        } catch (DataAccessException e) {
+            throw new ProductsLoadingException(e.getMessage(), e);
+        }
+    }
+
     private ProductDto toProductDto(ProductEntity product) {
         CategoryEntity category = product.getCategory();
         return new ProductDto(
@@ -77,7 +133,21 @@ public class CatalogService {
         );
     }
 
+    private ProductEntity toProductEntity(ProductDto productDto) {
+        CategoryEntity category = categoryDao.getCategoryById(productDto.categoryId());
+        return new ProductEntity(
+                productDto.name(),
+                parsePrice(productDto.priceFormatted()),
+                productDto.description(),
+                category
+        );
+    }
+
     private String formatPrice(BigDecimal price) {
         return price.setScale(2, RoundingMode.HALF_UP).toPlainString() + " руб.";
+    }
+
+    private BigDecimal parsePrice(String price) {
+        return new BigDecimal(price.replace("руб.", "").replace(" ", "").trim());
     }
 }

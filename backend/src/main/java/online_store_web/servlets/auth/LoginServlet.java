@@ -17,7 +17,15 @@ import java.io.PrintWriter;
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final AuthService authService = new AuthService();
+    private final AuthService authService;
+
+    public LoginServlet() {
+        this(new AuthService());
+    }
+
+    public LoginServlet(AuthService authService) {
+        this.authService = authService;
+    }
 
     @Override
     public void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {

@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface CategoryDao {
     public List<CategoryEntity> getAllCategories();
-    public CategoryEntity getCategoryById(int categoryId);
+    public CategoryEntity getCategoryById(long categoryId);
     public void addCategory(CategoryEntity category);
     public void updateCategory(CategoryEntity category);
     public void deleteCategory(int categoryId);

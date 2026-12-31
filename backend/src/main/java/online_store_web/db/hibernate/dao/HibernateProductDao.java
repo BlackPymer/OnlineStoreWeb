@@ -12,7 +12,11 @@ import java.util.List;
 public class HibernateProductDao implements ProductDao {
     @Override
     public List<ProductEntity> getAllProducts() {
-        return List.of();
+        try (EntityManager em = HibernateUtil.open()) {
+            return em.createQuery("SELECT p FROM ProductEntity p", ProductEntity.class).getResultList();
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
     }
 
     @Override
@@ -28,17 +32,50 @@ public class HibernateProductDao implements ProductDao {
 
     @Override
     public void addProduct(ProductEntity product) {
-
+        try (EntityManager em = HibernateUtil.open()) {
+            em.getTransaction().begin();
+            try {
+                em.persist(product);
+                em.getTransaction().commit();
+            } catch (Exception e) {
+                em.getTransaction().rollback();
+                throw e;
+            }
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
     }
 
     @Override
     public void deleteProduct(ProductEntity product) {
-
+        try (EntityManager em = HibernateUtil.open()) {
+            em.getTransaction().begin();
+            try {
+                em.remove(em.merge(product));
+                em.getTransaction().commit();
+            } catch (Exception e) {
+                em.getTransaction().rollback();
+                throw e;
+            }
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
     }
 
     @Override
     public void updateProduct(ProductEntity product) {
-
+        try (EntityManager em = HibernateUtil.open()) {
+            em.getTransaction().begin();
+            try {
+                em.merge(product);
+                em.getTransaction().commit();
+            } catch (Exception e) {
+                em.getTransaction().rollback();
+                throw e;
+            }
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
     }
 
     @Override

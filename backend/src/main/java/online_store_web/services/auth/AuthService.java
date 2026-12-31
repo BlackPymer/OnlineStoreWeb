@@ -11,7 +11,15 @@ import online_store_web.services.TokenWorker;
 import javax.security.auth.login.LoginException;
 
 public class AuthService {
-    private final UserDao userDao = new HibernateUserDao();
+    private final UserDao userDao;
+
+    public AuthService() {
+        this(new HibernateUserDao());
+    }
+
+    public AuthService(UserDao userDao) {
+        this.userDao = userDao;
+    }
 
     public LoginResponse login(LoginRequest login) throws LoginException {
         String email = login.email();

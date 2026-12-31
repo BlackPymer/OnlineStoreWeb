@@ -19,7 +19,15 @@ import java.util.List;
 import java.util.Map;
 
 public class CartService {
-    private final ProductDao productDao = new HibernateProductDao();
+    private final ProductDao productDao;
+
+    public CartService() {
+        this(new HibernateProductDao());
+    }
+
+    public CartService(ProductDao productDao) {
+        this.productDao = productDao;
+    }
 
     public CartProductList showCart(Cart cart) {
         try {
@@ -59,6 +67,9 @@ public class CartService {
     }
 
     public void addToCart(CartRequestData data) throws CartException {
+        if (data.productId() == null || data.quantity() == null) {
+            throw new CartWrongInputException("Количество товара должно быть от 1 до 100");
+        }
         long productId = data.productId();
         int quantity = data.quantity();
         Cart cart = data.cart();
@@ -70,6 +81,10 @@ public class CartService {
             if (product == null) {
                 throw new CartException("Товара с ID " + productId + " больше нет в продаже");
             }
+            int newQuantity = cart.getItemQuantity(productId) + quantity;
+            if (newQuantity > 100) {
+                throw new CartWrongInputException("Количество товара должно быть от 1 до 100");
+            }
             cart.addItem(productId, quantity);
         } catch (DataAccessException e) {
             throw new CartException("Не удалось получить доступ к товарам", e);
@@ -77,6 +92,9 @@ public class CartService {
     }
 
     public void updateCart(CartRequestData data) {
+        if (data.productId() == null || data.quantity() == null) {
+            throw new CartWrongInputException("Количество товара должно быть от 1 до 100");
+        }
         long productId = data.productId();
         int quantity = data.quantity();
         Cart cart = data.cart();

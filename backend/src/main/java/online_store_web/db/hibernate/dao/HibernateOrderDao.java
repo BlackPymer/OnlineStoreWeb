@@ -41,6 +41,17 @@ public class HibernateOrderDao implements OrderDao {
             return em.createQuery("SELECT o FROM OrderEntity o WHERE o.user.id = :userId", OrderEntity.class)
                     .setParameter("userId", userId)
                     .getResultList();
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<OrderEntity> getAllOrders() {
+        try (EntityManager em = HibernateUtil.open()) {
+            return em.createQuery("SELECT o FROM OrderEntity o", OrderEntity.class).getResultList();
+        } catch (PersistenceException e) {
+            throw new DataAccessException(e.getMessage(), e);
         }
     }
 }

@@ -8,4 +8,5 @@ public interface OrderDao {
     public void save(OrderEntity order);
     public OrderEntity getOrderById(long id);
     public List<OrderEntity> getOrderHistoryByUserId(long userId);
+    public List<OrderEntity> getAllOrders();
 }
