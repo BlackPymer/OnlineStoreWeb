@@ -3,7 +3,9 @@ package online_store_web.db.entities;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -13,74 +15,100 @@ public class OrderEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    private int quantity;
-
-    @Column(name = "order_date")
-    private Date orderDate;
-
-    private BigDecimal price;
-
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @ManyToOne
-    @JoinColumn(name = "product_id")
-    private ProductEntity product;
+    @Column(name = "buyer_name", nullable = false)
+    private String buyerName;
+
+    @Column(name = "buyer_email", nullable = false)
+    private String buyerEmail;
+
+    @Column(name = "order_date", nullable = false)
+    private Date orderDate;
+
+    @Column(name = "total", nullable = false)
+    private BigDecimal total;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItemEntity> items = new ArrayList<>();
 
     protected OrderEntity() {
     }
 
-    public OrderEntity(int quantity, Date orderDate, BigDecimal price, UserEntity user, ProductEntity product) {
-        this.quantity = quantity;
-        this.orderDate = orderDate;
-        this.price = price;
+    public OrderEntity(UserEntity user, String buyerName, String buyerEmail, Date orderDate, BigDecimal total) {
         this.user = user;
-        this.product = product;
+        this.buyerName = buyerName;
+        this.buyerEmail = buyerEmail;
+        this.orderDate = orderDate;
+        this.total = total;
+    }
+
+    public void addItem(OrderItemEntity item) {
+        item.setOrder(this);
+        items.add(item);
     }
 
     public long getId() {
         return id;
     }
 
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-
-    public void setOrderDate(Date orderDate) {
-        this.orderDate = orderDate;
-    }
-
-    public void setPrice(BigDecimal price) {
-        this.price = price;
-    }
-
-    public void setUser(UserEntity user) {
-        this.user = user;
-    }
-
-    public void setProduct(ProductEntity product) {
-        this.product = product;
-    }
-
-    public Date getOrderDate() {
-        return orderDate;
-    }
-
-    public BigDecimal getPrice() {
-        return price;
+    public void setId(long id) {
+        this.id = id;
     }
 
     public UserEntity getUser() {
         return user;
     }
 
-    public ProductEntity getProduct() {
-        return product;
+    public void setUser(UserEntity user) {
+        this.user = user;
+    }
+
+    public String getBuyerName() {
+        return buyerName;
+    }
+
+    public void setBuyerName(String buyerName) {
+        this.buyerName = buyerName;
+    }
+
+    public String getBuyerEmail() {
+        return buyerEmail;
+    }
+
+    public void setBuyerEmail(String buyerEmail) {
+        this.buyerEmail = buyerEmail;
+    }
+
+    public Date getOrderDate() {
+        return orderDate;
+    }
+
+    public void setOrderDate(Date orderDate) {
+        this.orderDate = orderDate;
+    }
+
+    public BigDecimal getTotal() {
+        return total;
+    }
+
+    public void setTotal(BigDecimal total) {
+        this.total = total;
+    }
+
+    public List<OrderItemEntity> getItems() {
+        return items;
+    }
+
+    public void setItems(List<OrderItemEntity> items) {
+        this.items = items;
+        if (items != null) {
+            for (OrderItemEntity item : items) {
+                item.setOrder(this);
+            }
+        }
     }
 
     @Override

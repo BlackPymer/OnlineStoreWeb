@@ -70,8 +70,13 @@ public class CatalogServlet extends HttpServlet {
                 req.setAttribute("product", product);
                 req.getRequestDispatcher("/WEB-INF/catalog/product.jsp").forward(req, resp);
             } else {
+                if (!catalogService.categoryExists(id)) {
+                    resp.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
+                    return;
+                }
                 ProductList lst = catalogService.getCategoryProducts(id);
                 req.setAttribute("categoryId", id);
+                req.setAttribute("categoryName", catalogService.getCategoryName(id));
                 req.setAttribute("products", lst.products());
                 req.getRequestDispatcher("/WEB-INF/catalog/category.jsp").forward(req, resp);
             }

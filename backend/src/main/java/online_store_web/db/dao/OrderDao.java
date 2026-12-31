@@ -5,8 +5,13 @@ import online_store_web.db.entities.OrderEntity;
 import java.util.List;
 
 public interface OrderDao {
-    public void save(OrderEntity order);
-    public OrderEntity getOrderById(long id);
-    public List<OrderEntity> getOrderHistoryByUserId(long userId);
-    public List<OrderEntity> getAllOrders();
+    void save(OrderEntity order);
+
+    long saveWithCustomer(OrderEntity order, String buyerName, String normalizedEmail);
+
+    OrderEntity getOrderById(long id);
+
+    List<OrderEntity> getOrderHistoryByUserId(long userId);
+
+    List<OrderEntity> getAllOrders();
 }

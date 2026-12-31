@@ -10,10 +10,10 @@ import online_store_web.testsupport.HttpMocks;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.StringWriter;
+import java.util.List;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class CheckoutServletTest {
@@ -22,70 +22,64 @@ class CheckoutServletTest {
     private HttpServletRequest request;
     private HttpServletResponse response;
     private HttpSession session;
-    private StringWriter body;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         orderService = mock(OrderService.class);
         servlet = new CheckoutServlet(orderService);
         request = mock(HttpServletRequest.class);
         response = mock(HttpServletResponse.class);
         session = HttpMocks.mockSession();
         HttpMocks.attachSession(request, session);
-        body = HttpMocks.attachWriter(response);
+        when(request.getContextPath()).thenReturn("");
     }
 
     @Test
-    void missingTokenSends400AndDoesNotCallService() throws Exception {
-        when(request.getParameter("token")).thenReturn(null);
-
-        servlet.doPost(request, response);
-
-        verify(response).setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        verify(response).setContentType("text/plain");
-        verify(response).setCharacterEncoding("UTF-8");
-        assertEquals("Token is required", body.toString());
-        verifyNoInteractions(orderService);
-    }
-
-    @Test
-    void emptyCartSends411AndDoesNotCallService() throws Exception {
-        when(request.getParameter("token")).thenReturn("token");
-
-        servlet.doPost(request, response);
-
-        verify(response).setStatus(HttpServletResponse.SC_LENGTH_REQUIRED);
-        verify(response).setContentType("text/plain");
-        assertEquals("Cart is empty", body.toString());
-        verifyNoInteractions(orderService);
-    }
-
-    @Test
-    void orderCreatingErrorSends400WithMessage() throws Exception {
-        when(request.getParameter("token")).thenReturn("token");
+    void successfulCheckoutClearsCartAndRedirectsToOrderPage() throws Exception {
         Cart cart = new Cart();
         session.setAttribute("cart", cart);
-        doThrow(new OrderCreatingException("Не удалось создать заказ", new RuntimeException()))
-                .when(orderService).createOrdersFromCart(cart, "token");
+        when(request.getParameter("buyerName")).thenReturn("Алиса");
+        when(request.getParameter("email")).thenReturn("alice@example.com");
+        when(orderService.createOrder(cart, "Алиса", "alice@example.com")).thenReturn(42L);
 
         servlet.doPost(request, response);
 
-        verify(response).setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        verify(response).setContentType("text/plain");
-        verify(response).setCharacterEncoding("UTF-8");
-        assertEquals("Не удалось создать заказ", body.toString());
-        verify(response, never()).sendRedirect(anyString());
+        verify(orderService).createOrder(cart, "Алиса", "alice@example.com");
+        assertNull(session.getAttribute("cart"));
+        verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
+        verify(response).setHeader("Location", "/orders/42");
     }
 
     @Test
-    void successfulCheckoutRedirectsToSuccessPage() throws Exception {
-        when(request.getParameter("token")).thenReturn("token");
+    void checkoutErrorKeepsCartAndRedirectsBackToCartWithForm() throws Exception {
         Cart cart = new Cart();
         session.setAttribute("cart", cart);
+        when(request.getParameter("buyerName")).thenReturn("Алиса");
+        when(request.getParameter("email")).thenReturn("abc");
+        when(orderService.createOrder(cart, "Алиса", "abc"))
+                .thenThrow(new OrderCreatingException("неверный email"));
 
         servlet.doPost(request, response);
 
-        verify(orderService).createOrdersFromCart(cart, "token");
-        verify(response).sendRedirect("order_success.jsp");
+        assertSame(cart, session.getAttribute("cart"));
+        verify(session).setAttribute("errors", List.of("неверный email"));
+        Map<String, String> expectedForm = Map.of("buyerName", "Алиса", "email", "abc");
+        verify(session).setAttribute("form", expectedForm);
+        verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
+        verify(response).setHeader("Location", "/cart");
+    }
+
+    @Test
+    void nullFormParametersAreStoredAsEmptyStrings() throws Exception {
+        when(request.getParameter("buyerName")).thenReturn(null);
+        when(request.getParameter("email")).thenReturn(null);
+        when(orderService.createOrder(null, null, null))
+                .thenThrow(new OrderCreatingException("корзина пуста"));
+
+        servlet.doPost(request, response);
+
+        verify(session).setAttribute("errors", List.of("корзина пуста"));
+        verify(session).setAttribute("form", Map.of("buyerName", "", "email", ""));
+        verify(response).setHeader("Location", "/cart");
     }
 }

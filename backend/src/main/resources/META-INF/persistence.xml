@@ -8,9 +8,10 @@
         <class>online_store_web.db.entities.UserEntity</class>
         <class>online_store_web.db.entities.ProductEntity</class>
         <class>online_store_web.db.entities.OrderEntity</class>
+        <class>online_store_web.db.entities.OrderItemEntity</class>
         <class>online_store_web.db.entities.CategoryEntity</class>
         <properties>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/online-store"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/java_shop"/>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
             <property name="hibernate.hbm2ddl.auto" value="none"/>
             <property name="hibernate.show_sql" value="true"/>

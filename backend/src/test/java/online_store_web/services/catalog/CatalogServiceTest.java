@@ -160,6 +160,7 @@ class CatalogServiceTest {
         CategoryEntity category = category(1L, "Периферия");
         ProductEntity entity = product(1L, "Клавиатура", "60.00", category);
         when(productDao.getProduct(1L)).thenReturn(entity);
+        when(categoryDao.getCategoryById(1L)).thenReturn(category);
         ProductDto dto = new ProductDto(1L, "Клавиатура Pro", "new description", "70.50 руб.", 1L, "Периферия");
 
         catalogService.updateProduct(dto);
@@ -167,7 +168,21 @@ class CatalogServiceTest {
         assertEquals("Клавиатура Pro", entity.getName());
         assertEquals("new description", entity.getDescription());
         assertEquals(new BigDecimal("70.50"), entity.getPrice());
+        assertSame(category, entity.getCategory());
         verify(productDao).updateProduct(entity);
+    }
+
+    @Test
+    void updateProductThrowsWhenProductOrCategoryMissing() {
+        when(productDao.getProduct(99L)).thenReturn(null);
+        ProductDto dto = new ProductDto(99L, "Нет", "desc", "10.00 руб.", 1L, "Периферия");
+        assertThrows(ProductNotFoundException.class, () -> catalogService.updateProduct(dto));
+
+        ProductEntity entity = product(1L, "Мышь", "25.00", category(1L, "Периферия"));
+        when(productDao.getProduct(1L)).thenReturn(entity);
+        when(categoryDao.getCategoryById(1L)).thenReturn(null);
+        ProductDto dtoWithMissingCategory = new ProductDto(1L, "Мышь", "desc", "25.00 руб.", 1L, "Периферия");
+        assertThrows(ProductNotFoundException.class, () -> catalogService.updateProduct(dtoWithMissingCategory));
     }
 
     @Test
@@ -233,5 +248,17 @@ class CatalogServiceTest {
         when(productDao.getProduct(1L)).thenThrow(new DataAccessException("db down", new RuntimeException()));
 
         assertThrows(ProductsLoadingException.class, () -> catalogService.deleteProduct(1L));
+    }
+
+    @Test
+    void categoryExistsAndGetCategoryNameUseCategoryDao() {
+        CategoryEntity category = category(2L, "Мониторы");
+        when(categoryDao.getCategoryById(2L)).thenReturn(category);
+        when(categoryDao.getCategoryById(99L)).thenReturn(null);
+
+        assertTrue(catalogService.categoryExists(2L));
+        assertFalse(catalogService.categoryExists(99L));
+        assertEquals("Мониторы", catalogService.getCategoryName(2L));
+        assertThrows(ProductNotFoundException.class, () -> catalogService.getCategoryName(99L));
     }
 }

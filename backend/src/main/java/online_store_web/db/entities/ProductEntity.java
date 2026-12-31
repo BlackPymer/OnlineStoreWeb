@@ -65,6 +65,10 @@ public class ProductEntity {
         return category;
     }
 
+    public void setCategory(CategoryEntity category) {
+        this.category = category;
+    }
+
     @Override
 
     public boolean equals(Object obj) {

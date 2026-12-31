@@ -1,11 +1,20 @@
 CREATE TABLE IF NOT EXISTS orders
 (
-    id         BIGINT generated always as identity primary key,
-    product_id BIGINT         NOT NULL,
-    user_id    BIGINT         NOT NULL,
-    quantity   INT            NOT NULL CHECK ( quantity > 0 ),
-    order_date DATE           NOT NULL,
-    price      numeric(10, 2) NOT NULL check (price > 0),
-    FOREIGN KEY (product_id) REFERENCES products (id),
-    FOREIGN KEY (user_id) REFERENCES users (id)
-)
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     BIGINT         NOT NULL REFERENCES users (id),
+    buyer_name  TEXT           NOT NULL,
+    buyer_email TEXT           NOT NULL,
+    order_date  TIMESTAMP      NOT NULL,
+    total       NUMERIC(10, 2) NOT NULL CHECK (total > 0)
+);
+
+CREATE TABLE IF NOT EXISTS order_items
+(
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id     BIGINT         NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+    product_id   BIGINT         NOT NULL,
+    product_name TEXT           NOT NULL,
+    price        NUMERIC(10, 2) NOT NULL CHECK (price > 0),
+    quantity     INT            NOT NULL CHECK (quantity > 0),
+    line_total   NUMERIC(10, 2) NOT NULL CHECK (line_total > 0)
+);

@@ -8,10 +8,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import online_store_web.exceptions.order.OrderCreatingException;
 import online_store_web.services.OrderService;
 import online_store_web.services.cart.Cart;
+import online_store_web.servlets.WebUtils;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
-@WebServlet
+@WebServlet("/checkout")
 public class CheckoutServlet extends HttpServlet {
     private final OrderService orderService;
 
@@ -25,33 +29,23 @@ public class CheckoutServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        String token = request.getParameter("token");
-        if (token == null) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            response.setContentType("text/plain");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("Token is required");
-            return;
-        }
-
+        request.setCharacterEncoding("UTF-8");
+        String buyerName = request.getParameter("buyerName");
+        String email = request.getParameter("email");
         Cart cart = (Cart) request.getSession().getAttribute("cart");
-        if (cart == null) {
-            response.setStatus(HttpServletResponse.SC_LENGTH_REQUIRED);
-            response.setContentType("text/plain");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("Cart is empty");
-            return;
-        }
+
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("buyerName", buyerName == null ? "" : buyerName);
+        form.put("email", email == null ? "" : email);
+
         try {
-            orderService.createOrdersFromCart(cart, token);
+            long orderId = orderService.createOrder(cart, buyerName, email);
+            request.getSession().removeAttribute("cart");
+            WebUtils.redirect303(request, response, "/orders/" + orderId);
+        } catch (OrderCreatingException e) {
+            WebUtils.setErrors(request, List.of(e.getMessage()));
+            WebUtils.setForm(request, form);
+            WebUtils.redirect303(request, response, "/cart");
         }
-        catch (OrderCreatingException e){
-            response.setStatus(400);
-            response.setContentType("text/plain");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write(e.getMessage());
-            return;
-        }
-        response.sendRedirect("order_success.jsp");
     }
 }

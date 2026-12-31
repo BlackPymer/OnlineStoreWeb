@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f2ea">
+    <title><c:out value="${pageTitle}"/> — Клава и Мышь</title>
+    <link rel="preload" href="<c:url value='/static/css/app.css'/>" as="style">
+    <link rel="stylesheet" href="<c:url value='/static/css/app.css'/>">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5a2a'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' font-size='34' font-family='Arial' fill='white'%3EК%3C/text%3E%3C/svg%3E">
+</head>
+<body class="${bodyClass}">
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="<c:url value='/catalog'/>" aria-label="Клава и Мышь — на главную">
+            <span class="brand-mark" aria-hidden="true">⌨</span>
+            <span class="brand-text">Клава <span class="brand-amp">и</span> Мышь</span>
+        </a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">
+            <span></span><span></span><span></span>
+        </button>
+        <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
+            <a class="nav-link<c:if test="${activeNav == 'catalog'}"> is-active</c:if>" href="<c:url value='/catalog'/>">Каталог</a>
+            <a class="nav-link<c:if test="${activeNav == 'cart'}"> is-active</c:if>" href="<c:url value='/cart'/>">Корзина</a>
+            <a class="nav-link nav-link--admin<c:if test="${activeNav == 'admin'}"> is-active</c:if>" href="<c:url value='/admin/products'/>">Админка</a>
+        </nav>
+    </div>
+</header>
+<main class="site-main">

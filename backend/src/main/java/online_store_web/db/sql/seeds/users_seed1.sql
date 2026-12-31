@@ -1,2 +1,2 @@
 INSERT INTO users (name, email)
-VALUES ('Bob', 'bob@example.com')
+VALUES ('Боб', 'bob@example.com');

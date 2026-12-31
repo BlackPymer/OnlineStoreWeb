@@ -4,11 +4,15 @@ import online_store_web.db.entities.CategoryEntity;
 import online_store_web.db.entities.ProductEntity;
 import online_store_web.db.entities.UserEntity;
 import online_store_web.dto.catalog.CategoryList;
+import online_store_web.dto.catalog.ProductDto;
 import online_store_web.dto.catalog.ProductList;
 import online_store_web.dto.cart.CartProductList;
 import online_store_web.dto.cart.CartRequestData;
+import online_store_web.dto.orders.OrderDto;
 import online_store_web.dto.orders.OrderListDto;
 import online_store_web.exceptions.cart.CartWrongInputException;
+import online_store_web.exceptions.catalog.ProductNotFoundException;
+import online_store_web.exceptions.order.OrderCreatingException;
 import online_store_web.services.OrderService;
 import online_store_web.services.TokenWorker;
 import online_store_web.services.auth.AuthService;
@@ -70,18 +74,17 @@ class BackendServicesIntegrationTest {
 
     @Test
     void catalogServiceCanAddUpdateAndDeleteProductWithRealDaos() {
-        long id = catalogService.addProduct(new online_store_web.dto.catalog.ProductDto(
+        long id = catalogService.addProduct(new ProductDto(
                 0L, "Наушники", "Беспроводные", "150.00 руб.", audio.getId(), "Аудио"));
         assertNotNull(catalogService.getProduct(id));
         assertEquals("Наушники", catalogService.getProduct(id).name());
 
-        catalogService.updateProduct(new online_store_web.dto.catalog.ProductDto(
+        catalogService.updateProduct(new ProductDto(
                 id, "Наушники Pro", "Беспроводные", "170.00 руб.", audio.getId(), "Аудио"));
         assertEquals("170.00 руб.", catalogService.getProduct(id).priceFormatted());
 
         catalogService.deleteProduct(id);
-        assertThrows(online_store_web.exceptions.catalog.ProductNotFoundException.class,
-                () -> catalogService.getProduct(id));
+        assertThrows(ProductNotFoundException.class, () -> catalogService.getProduct(id));
     }
 
     @Test
@@ -103,17 +106,41 @@ class BackendServicesIntegrationTest {
     }
 
     @Test
-    void orderServiceCreatesOrdersAndReturnsThemSortedByInsertion() {
-        String token = TokenWorker.generateToken(bob);
+    void orderServiceCreatesOrderAndUpdatesExistingCustomerByName() {
         Cart cart = new Cart();
         cart.addItem(mouse.getId(), 2);
 
-        orderService.createOrdersFromCart(cart, token);
+        long id = orderService.createOrder(cart, "Бобби", "BOB@example.com");
+
+        OrderDto order = orderService.getOrder(id);
+        assertEquals("Бобби", order.buyerName());
+        assertEquals("BOB@example.com", order.buyerEmail());
+        assertEquals("50.00 руб.", order.totalFormatted());
+        assertEquals(1, order.items().size());
+        assertEquals("Мышь", order.items().get(0).productName());
+        assertEquals(2, order.items().get(0).quantity());
+        assertEquals("50.00 руб.", order.items().get(0).lineTotalFormatted());
 
         OrderListDto orders = orderService.getAllOrders();
         assertEquals(2, orders.orders().size());
-        assertTrue(orders.orders().stream().anyMatch(o ->
-                o.productName().equals("Мышь") && o.quantity() == 2 && o.email().equals("bob@example.com")));
+        assertEquals(1, TestDb.count("UserEntity"));
+        assertEquals("Бобби", new online_store_web.db.hibernate.dao.HibernateUserDao()
+                .findByEmail("bob@example.com").getName());
+    }
+
+    @Test
+    void orderServiceCreatesNewCustomerAndRejectsDeletedProduct() {
+        Cart cart = new Cart();
+        cart.addItem(keyboard.getId(), 1);
+        long id = orderService.createOrder(cart, "Алиса", "alice@example.com");
+        assertEquals("Алиса", orderService.getOrder(id).buyerName());
+
+        Cart broken = new Cart();
+        broken.addItem(9999L, 1);
+        OrderCreatingException ex = assertThrows(OrderCreatingException.class,
+                () -> orderService.createOrder(broken, "Алиса", "alice@example.com"));
+        assertTrue(ex.getMessage().contains("больше нет в продаже"));
+        assertEquals(2, orderService.getAllOrders().orders().size());
     }
 
     @Test

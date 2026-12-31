@@ -168,7 +168,7 @@ class CartServiceTest {
         CartException ex = assertThrows(CartException.class,
                 () -> cartService.addToCart(new CartRequestData(cart, 1L, 1)));
 
-        assertEquals("Товара с ID 1 больше нет в продаже", ex.getMessage());
+        assertEquals("товара с ID 1 больше нет в продаже", ex.getMessage());
         assertTrue(cart.getItems().isEmpty());
     }
 
@@ -218,7 +218,7 @@ class CartServiceTest {
         CartException ex = assertThrows(CartException.class,
                 () -> cartService.updateCart(new CartRequestData(cart, 1L, 3)));
 
-        assertEquals("Товара с ID 1 больше нет в продаже", ex.getMessage());
+        assertEquals("товара с ID 1 больше нет в продаже", ex.getMessage());
         assertEquals(2, cart.getItemQuantity(1L));
     }
 

@@ -1,0 +1,18 @@
+</main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <a class="brand brand--footer" href="<c:url value='/catalog'/>">
+            <span class="brand-mark" aria-hidden="true">⌨</span>
+            <span class="brand-text">Клава <span class="brand-amp">и</span> Мышь</span>
+        </a>
+        <p class="footer-note">Компьютерная периферия для работы и игры. Подбираем то, чем пользуемся сами.</p>
+        <div class="footer-links">
+            <a href="<c:url value='/catalog'/>">Каталог</a>
+            <a href="<c:url value='/cart'/>">Корзина</a>
+            <a href="<c:url value='/admin/products'/>">Админка</a>
+        </div>
+    </div>
+</footer>
+<script src="<c:url value='/static/js/app.js'/>" defer></script>
+</body>
+</html>

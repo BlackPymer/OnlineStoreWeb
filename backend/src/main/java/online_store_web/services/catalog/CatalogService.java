@@ -36,7 +36,7 @@ public class CatalogService {
 
     public CategoryList getCategories() {
         try {
-            List<CategoryEntity> categories = categoryDao.getAllCategories();
+            List<CategoryEntity> categories = new ArrayList<>(categoryDao.getAllCategories());
             categories.sort(Comparator.comparing(CategoryEntity::getName));
             List<CategoryDto> categoryDtoArrayList = new ArrayList<>(categories.size());
             for (CategoryEntity cur : categories) {
@@ -51,7 +51,7 @@ public class CatalogService {
 
     public ProductList getCategoryProducts(long categoryId) {
         try {
-            List<ProductEntity> products = productDao.getAllProductsByCategoryId(categoryId);
+            List<ProductEntity> products = new ArrayList<>(productDao.getAllProductsByCategoryId(categoryId));
             products.sort(Comparator.comparing(ProductEntity::getName));
             List<ProductDto> productDtoArrayList = products.stream()
                     .map(this::toProductDto)
@@ -64,13 +64,34 @@ public class CatalogService {
 
     public ProductList getAllProducts() {
         try {
-            List<ProductEntity> products = productDao.getAllProducts();
+            List<ProductEntity> products = new ArrayList<>(productDao.getAllProducts());
+            products.sort(Comparator.comparing(ProductEntity::getName));
             List<ProductDto> productDtoArrayList = products.stream()
                     .map(this::toProductDto)
                     .toList();
             return new ProductList(productDtoArrayList);
         } catch (DataAccessException e) {
             throw new ProductsLoadingException(e.getMessage(), e);
+        }
+    }
+
+    public boolean categoryExists(long categoryId) {
+        try {
+            return categoryDao.getCategoryById(categoryId) != null;
+        } catch (DataAccessException e) {
+            throw new CatalogLoadingException(e.getMessage());
+        }
+    }
+
+    public String getCategoryName(long categoryId) {
+        try {
+            CategoryEntity category = categoryDao.getCategoryById(categoryId);
+            if (category == null) {
+                throw new ProductNotFoundException("не найдено");
+            }
+            return category.getName();
+        } catch (DataAccessException e) {
+            throw new CatalogLoadingException(e.getMessage());
         }
     }
 
@@ -89,9 +110,17 @@ public class CatalogService {
     public void updateProduct(ProductDto productDto) {
         try {
             ProductEntity entity = productDao.getProduct(productDto.id());
+            if (entity == null) {
+                throw new ProductNotFoundException("не найдено");
+            }
+            CategoryEntity category = categoryDao.getCategoryById(productDto.categoryId());
+            if (category == null) {
+                throw new ProductNotFoundException("категория не найдена");
+            }
             entity.setName(productDto.name());
             entity.setDescription(productDto.description());
             entity.setPrice(parsePrice(productDto.priceFormatted()));
+            entity.setCategory(category);
             productDao.updateProduct(entity);
         } catch (DataAccessException e) {
             throw new ProductsLoadingException(e.getMessage(), e);
@@ -101,7 +130,15 @@ public class CatalogService {
     public long addProduct(ProductDto productDto) {
         try {
             CategoryEntity category = categoryDao.getCategoryById(productDto.categoryId());
-            ProductEntity productEntity = toProductEntity(productDto);
+            if (category == null) {
+                throw new ProductNotFoundException("категория не найдена");
+            }
+            ProductEntity productEntity = new ProductEntity(
+                    productDto.name(),
+                    parsePrice(productDto.priceFormatted()),
+                    productDto.description(),
+                    category
+            );
             productDao.addProduct(productEntity);
             return productEntity.getId();
         } catch (DataAccessException e) {
@@ -130,16 +167,6 @@ public class CatalogService {
                 formatPrice(product.getPrice()),
                 category.getId(),
                 category.getName()
-        );
-    }
-
-    private ProductEntity toProductEntity(ProductDto productDto) {
-        CategoryEntity category = categoryDao.getCategoryById(productDto.categoryId());
-        return new ProductEntity(
-                productDto.name(),
-                parsePrice(productDto.priceFormatted()),
-                productDto.description(),
-                category
         );
     }
 

@@ -3,6 +3,7 @@ package online_store_web.integration;
 import jakarta.persistence.EntityManager;
 import online_store_web.db.entities.CategoryEntity;
 import online_store_web.db.entities.OrderEntity;
+import online_store_web.db.entities.OrderItemEntity;
 import online_store_web.db.entities.ProductEntity;
 import online_store_web.db.entities.UserEntity;
 import online_store_web.db.hibernate.HibernateUtil;
@@ -17,6 +18,7 @@ final class TestDb {
     static void clear() {
         try (EntityManager em = HibernateUtil.open()) {
             em.getTransaction().begin();
+            em.createQuery("DELETE FROM OrderItemEntity").executeUpdate();
             em.createQuery("DELETE FROM OrderEntity").executeUpdate();
             em.createQuery("DELETE FROM ProductEntity").executeUpdate();
             em.createQuery("DELETE FROM UserEntity").executeUpdate();
@@ -49,6 +51,16 @@ final class TestDb {
     }
 
     static OrderEntity order(int quantity, String price, Date date, UserEntity user, ProductEntity product) {
-        return persist(new OrderEntity(quantity, date, new BigDecimal(price), user, product));
+        BigDecimal unitPrice = new BigDecimal(price);
+        BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+        OrderEntity order = new OrderEntity(user, user.getName(), user.getEmail(), date, lineTotal);
+        order.addItem(new OrderItemEntity(product.getId(), product.getName(), unitPrice, quantity, lineTotal));
+        return persist(order);
+    }
+
+    static long count(String entityName) {
+        try (EntityManager em = HibernateUtil.open()) {
+            return em.createQuery("SELECT COUNT(e) FROM " + entityName + " e", Long.class).getSingleResult();
+        }
     }
 }

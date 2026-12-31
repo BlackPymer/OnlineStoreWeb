@@ -90,3 +90,15 @@
    F5 повторяет только GET и не создаёт новый заказ.
 
 Для несуществующего пути под /cart/* — 404 HTML "не найдено".
+
+Админка (JSP + PRG, flash/errors/form в HttpSession):
+1) GET /admin → GET /admin/products (список товаров по алфавиту: название, категория, цена, «править», «удалить»).
+2) GET /admin/products — список всех товаров; JSP: /WEB-INF/admin/products.jsp.
+3) GET /admin/products/new — форма нового товара; JSP: /WEB-INF/admin/product-form.jsp.
+4) GET /admin/products/edit?id={id} — форма правки товара; если товара нет — 404 HTML «не найдено».
+5) POST /admin/products/new — поля name, price, categoryId, description. Проверки в Java: название 1–100 и уникальное, цена > 0 и ≤ 1 000 000, только точка и максимум 2 знака после неё, категория обязательна и существует, описание ≤ 1000. При ошибке — 303 обратно на форму, ошибки и введённые значения показываются из сессии. Успех — 303 на /admin/products.
+6) POST /admin/products/edit — поля id, name, price, categoryId, description; те же проверки. Успех/ошибка — 303 (форма или список).
+7) POST /admin/products/delete — поле id. Удаляет товар; старые заказы не меняются (снимок в order_items). 303 на /admin/products; несуществующий id — 404 «не найдено».
+8) GET /admin/orders — все заказы, новые сверху, с покупателем, составом и итогом; JSP: /WEB-INF/admin/orders.jsp.
+
+Для несуществующего пути под /admin/* — 404 HTML «не найдено».

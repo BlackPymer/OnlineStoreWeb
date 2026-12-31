@@ -1,0 +1,21 @@
+<c:if test="${not empty flash}">
+    <div class="alert alert--success" role="status">
+        <span class="alert__icon" aria-hidden="true">✓</span>
+        <div class="alert__content"><c:out value="${flash}"/></div>
+        <button class="alert__close" type="button" data-dismiss aria-label="Закрыть">×</button>
+    </div>
+</c:if>
+<c:if test="${not empty errors}">
+    <div class="alert alert--error" role="alert">
+        <span class="alert__icon" aria-hidden="true">!</span>
+        <div class="alert__content">
+            <strong>Проверьте данные</strong>
+            <ul>
+                <c:forEach var="error" items="${errors}">
+                    <li><c:out value="${error}"/></li>
+                </c:forEach>
+            </ul>
+        </div>
+        <button class="alert__close" type="button" data-dismiss aria-label="Закрыть">×</button>
+    </div>
+</c:if>

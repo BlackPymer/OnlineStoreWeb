@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class CatalogServletTest {
@@ -63,14 +62,29 @@ class CatalogServletTest {
                 new ProductDto(1L, "Мышь", "Оптическая", "25.00 руб.", 2L, "Периферия")));
         when(request.getPathInfo()).thenReturn("/2");
         when(request.getParameter("productId")).thenReturn(null);
+        when(catalogService.categoryExists(2L)).thenReturn(true);
+        when(catalogService.getCategoryName(2L)).thenReturn("Периферия");
         when(catalogService.getCategoryProducts(2L)).thenReturn(products);
         when(request.getRequestDispatcher("/WEB-INF/catalog/category.jsp")).thenReturn(dispatcher);
 
         servlet.doGet(request, response);
 
         verify(request).setAttribute("categoryId", 2L);
+        verify(request).setAttribute("categoryName", "Периферия");
         verify(request).setAttribute("products", products.products());
         verify(dispatcher).forward(request, response);
+    }
+
+    @Test
+    void missingCategorySends404() throws Exception {
+        when(request.getPathInfo()).thenReturn("/99");
+        when(request.getParameter("productId")).thenReturn(null);
+        when(catalogService.categoryExists(99L)).thenReturn(false);
+
+        servlet.doGet(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
+        verify(catalogService, never()).getCategoryProducts(99L);
     }
 
     @Test
@@ -113,6 +127,8 @@ class CatalogServletTest {
     void catalogPageLoadingErrorSends500() throws Exception {
         when(request.getPathInfo()).thenReturn("/2");
         when(request.getParameter("productId")).thenReturn(null);
+        when(catalogService.categoryExists(2L)).thenReturn(true);
+        when(catalogService.getCategoryName(2L)).thenReturn("Периферия");
         when(catalogService.getCategoryProducts(2L)).thenThrow(new CatalogLoadingException("db down"));
 
         servlet.doGet(request, response);
