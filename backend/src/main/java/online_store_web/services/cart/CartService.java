@@ -14,7 +14,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -35,18 +34,17 @@ public class CartService {
             BigDecimal total = BigDecimal.ZERO;
             boolean removedMissingProducts = false;
 
-            Iterator<Map.Entry<Long, Integer>> iterator = cart.getItems().entrySet().iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<Long, Integer> entry = iterator.next();
+            for (Map.Entry<Long, Integer> entry : new ArrayList<>(cart.getItems().entrySet())) {
                 long productId = entry.getKey();
                 int quantity = entry.getValue();
                 ProductEntity product = productDao.getProduct(productId);
 
                 if (product == null) {
-                    iterator.remove();
+                    cart.removeItem(productId);
                     removedMissingProducts = true;
                     continue;
                 }
+                cart.setProductName(productId, product.getName());
 
                 BigDecimal lineTotal = product.getPrice().multiply(BigDecimal.valueOf(quantity));
                 total = total.add(lineTotal);
@@ -79,19 +77,22 @@ public class CartService {
             }
             ProductEntity product = productDao.getProduct(productId);
             if (product == null) {
-                throw new CartException("товара с ID " + productId + " больше нет в продаже");
+                throw new CartException("товар больше не продаётся");
             }
             int newQuantity = cart.getItemQuantity(productId) + quantity;
             if (newQuantity > 100) {
                 throw new CartWrongInputException("количество товара должно быть от 1 до 100");
             }
-            cart.addItem(productId, quantity);
+            cart.addItem(productId, product.getName(), quantity);
         } catch (DataAccessException e) {
             throw new CartException("Не удалось получить доступ к товарам", e);
         }
     }
 
-    public void updateCart(CartRequestData data) {
+    /**
+     * @return true, если позиция была удалена из корзины, потому что товар исчез из каталога
+     */
+    public boolean updateCart(CartRequestData data) {
         if (data.productId() == null || data.quantity() == null) {
             throw new CartWrongInputException("количество товара должно быть от 1 до 100");
         }
@@ -102,24 +103,30 @@ public class CartService {
             if (quantity <= 0 || quantity > 100) {
                 throw new CartWrongInputException("количество товара должно быть от 1 до 100");
             }
+            if (!cart.hasItem(productId)) {
+                throw new CartWrongInputException("товар не найден в корзине");
+            }
             ProductEntity product = productDao.getProduct(productId);
             if (product == null) {
-                throw new CartException("товара с ID " + productId + " больше нет в продаже");
+                cart.removeItem(productId);
+                return true;
             }
             cart.updateItemQuantity(productId, quantity);
+            cart.setProductName(productId, product.getName());
+            return false;
         } catch (DataAccessException e) {
             throw new CartException("Не удалось получить доступ к товарам", e);
         }
     }
 
-    public void removeCart(CartRequestData data) {
-        long productId = data.productId();
-        Cart cart = data.cart();
-        try {
-            cart.removeItem(productId);
-        } catch (DataAccessException e) {
-            throw new CartException("Не удалось получить доступ к товарам", e);
+    /**
+     * @return true, если позиция реально была и удалена
+     */
+    public boolean removeCart(CartRequestData data) {
+        if (data.productId() == null) {
+            return false;
         }
+        return data.cart().removeItemIfPresent(data.productId());
     }
 
     private String formatPrice(BigDecimal price) {

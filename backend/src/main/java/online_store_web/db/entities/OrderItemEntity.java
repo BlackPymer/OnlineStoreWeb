@@ -3,7 +3,6 @@ package online_store_web.db.entities;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.util.Objects;
 
 @Entity
 @Table(name = "order_items")
@@ -22,10 +21,10 @@ public class OrderItemEntity {
     @Column(name = "product_name", nullable = false)
     private String productName;
 
-    @Column(name = "price", nullable = false)
+    @Column(nullable = false)
     private BigDecimal price;
 
-    @Column(name = "quantity", nullable = false)
+    @Column(nullable = false)
     private int quantity;
 
     @Column(name = "line_total", nullable = false)
@@ -100,13 +99,14 @@ public class OrderItemEntity {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null) return false;
+        if (this == o) return true;
         if (!(o instanceof OrderItemEntity other)) return false;
-        return other.id == this.id;
+        if (this.id == 0L || other.id == 0L) return false;
+        return this.id == other.id;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.id);
+        return Long.hashCode(this.id);
     }
 }

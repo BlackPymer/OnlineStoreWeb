@@ -137,18 +137,28 @@ class CatalogServletTest {
     }
 
     @Test
-    void unknownCatalogPathSends404() throws Exception {
+    void nonNumericCategoryIdSends400() throws Exception {
         when(request.getPathInfo()).thenReturn("/abc");
 
         servlet.doGet(request, response);
 
-        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
+        verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST, "некорректный id");
         verifyNoInteractions(catalogService);
     }
 
     @Test
-    void negativeCategoryIdIsTreatedAsUnknownPath() throws Exception {
+    void negativeCategoryIdSends400() throws Exception {
         when(request.getPathInfo()).thenReturn("/-1");
+
+        servlet.doGet(request, response);
+
+        verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST, "некорректный id");
+        verifyNoInteractions(catalogService);
+    }
+
+    @Test
+    void unknownNestedCatalogPathSends404() throws Exception {
+        when(request.getPathInfo()).thenReturn("/abc/extra");
 
         servlet.doGet(request, response);
 

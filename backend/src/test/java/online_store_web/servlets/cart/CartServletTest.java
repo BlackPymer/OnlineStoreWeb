@@ -196,6 +196,21 @@ class CartServletTest {
     }
 
     @Test
+    void updateCartDeletedProductFlashesMissingProductsMessage() throws Exception {
+        when(request.getPathInfo()).thenReturn("/update");
+        when(request.getParameter("productId")).thenReturn("5");
+        when(request.getParameter("quantity")).thenReturn("3");
+        when(cartService.updateCart(any())).thenReturn(true);
+
+        servlet.doPost(request, response);
+
+        verify(session).setAttribute("flash", MISSING_MESSAGE);
+        verify(session, never()).setAttribute(eq("errors"), any());
+        verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
+        verify(response).setHeader("Location", "/cart");
+    }
+
+    @Test
     void updateCartInvalidQuantityDoesNotCallService() throws Exception {
         when(request.getPathInfo()).thenReturn("/update");
         when(request.getParameter("productId")).thenReturn("5");
@@ -212,6 +227,7 @@ class CartServletTest {
     void removeCartCallsServiceWithNullQuantityAndRedirects() throws Exception {
         when(request.getPathInfo()).thenReturn("/remove");
         when(request.getParameter("productId")).thenReturn("5");
+        when(cartService.removeCart(any())).thenReturn(true);
 
         servlet.doPost(request, response);
 
@@ -220,6 +236,20 @@ class CartServletTest {
         assertEquals(5L, captor.getValue().productId());
         assertNull(captor.getValue().quantity());
         verify(session).setAttribute("flash", "Товар убран из корзины");
+        verify(response).setHeader("Location", "/cart");
+    }
+
+    @Test
+    void removeCartMissingPositionDoesNotSetFlash() throws Exception {
+        when(request.getPathInfo()).thenReturn("/remove");
+        when(request.getParameter("productId")).thenReturn("5");
+        when(cartService.removeCart(any())).thenReturn(false);
+
+        servlet.doPost(request, response);
+
+        verify(session, never()).setAttribute(eq("flash"), any());
+        verify(session, never()).setAttribute(eq("errors"), any());
+        verify(response).setStatus(HttpServletResponse.SC_SEE_OTHER);
         verify(response).setHeader("Location", "/cart");
     }
 

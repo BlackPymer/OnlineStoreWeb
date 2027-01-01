@@ -79,17 +79,17 @@ class OrderServiceTest {
         OrderEntity order = captor.getValue();
         assertEquals("Алиса", order.getBuyerName());
         assertEquals("Alice@Example.com", order.getBuyerEmail());
-        assertEquals(new BigDecimal("135.00"), order.getTotal());
+        assertEquals(0, new BigDecimal("135.00").compareTo(order.getTotal()));
         assertNotNull(order.getOrderDate());
         assertEquals(2, order.getItems().size());
         assertEquals("Клавиатура", order.getItems().get(0).getProductName());
         assertEquals(2L, order.getItems().get(0).getProductId());
         assertEquals(1, order.getItems().get(0).getQuantity());
-        assertEquals(new BigDecimal("60.00"), order.getItems().get(0).getPrice());
-        assertEquals(new BigDecimal("60.00"), order.getItems().get(0).getLineTotal());
+        assertEquals(0, new BigDecimal("60.00").compareTo(order.getItems().get(0).getPrice()));
+        assertEquals(0, new BigDecimal("60.00").compareTo(order.getItems().get(0).getLineTotal()));
         assertEquals("Мышь", order.getItems().get(1).getProductName());
         assertEquals(3, order.getItems().get(1).getQuantity());
-        assertEquals(new BigDecimal("75.00"), order.getItems().get(1).getLineTotal());
+        assertEquals(0, new BigDecimal("75.00").compareTo(order.getItems().get(1).getLineTotal()));
         assertSame(order, order.getItems().get(0).getOrder());
     }
 
@@ -131,13 +131,27 @@ class OrderServiceTest {
     }
 
     @Test
-    void createOrderRejectsDeletedProductAndDoesNotSave() {
+    void createOrderRejectsDeletedProductUsingCartNameSnapshot() {
+        when(productDao.getProduct(1L)).thenReturn(null);
+        Cart cart = new Cart();
+        cart.addItem(1L, "Мышь", 2);
+
+        OrderCreatingException ex = assertThrows(OrderCreatingException.class,
+                () -> orderService.createOrder(cart, "Алиса", "alice@example.com"));
+
+        assertEquals("товара «Мышь» больше нет в продаже", ex.getMessage());
+        verifyNoInteractions(orderDao);
+    }
+
+    @Test
+    void createOrderRejectsDeletedProductWithoutNameSnapshot() {
         when(productDao.getProduct(1L)).thenReturn(null);
 
         OrderCreatingException ex = assertThrows(OrderCreatingException.class,
                 () -> orderService.createOrder(cartWith(1L, 2), "Алиса", "alice@example.com"));
 
-        assertEquals("товара с ID 1 больше нет в продаже", ex.getMessage());
+        assertEquals("товара больше нет в продаже", ex.getMessage());
+        assertFalse(ex.getMessage().contains("ID"));
         verifyNoInteractions(orderDao);
     }
 

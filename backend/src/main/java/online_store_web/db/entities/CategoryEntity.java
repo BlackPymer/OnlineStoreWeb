@@ -12,7 +12,7 @@ public class CategoryEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false, length = 100)
+    @Column(nullable = false, length = 100)
     private String name;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "category")
@@ -43,13 +43,14 @@ public class CategoryEntity {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null) return false;
+        if (this == o) return true;
         if (!(o instanceof CategoryEntity other)) return false;
-        return Objects.equals(id, other.id) && Objects.equals(name, other.name);
+        if (this.id == null || other.id == null) return false;
+        return Objects.equals(this.id, other.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name);
+        return Objects.hashCode(this.id);
     }
 }

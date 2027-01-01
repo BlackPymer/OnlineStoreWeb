@@ -45,7 +45,7 @@
                                 <div class="cart-item__controls">
                                     <form class="qty-form" method="post" action="<c:url value='/cart/update'/>" accept-charset="UTF-8">
                                         <input type="hidden" name="productId" value="${item.productId}">
-                                        <label class="sr-only" for="quantity-${item.productId}">Количество для ${item.name}</label>
+                                        <label class="sr-only" for="quantity-${item.productId}">Количество для <c:out value="${item.name}"/></label>
                                         <div class="qty-control qty-control--small">
                                             <input id="quantity-${item.productId}" name="quantity" type="number" min="1" max="100"
                                                    value="${item.quantity}" inputmode="numeric" required>

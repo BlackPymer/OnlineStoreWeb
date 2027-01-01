@@ -9,8 +9,11 @@ import online_store_web.dto.auth.LoginResponse;
 import online_store_web.services.TokenWorker;
 
 import javax.security.auth.login.LoginException;
+import java.util.Locale;
 
 public class AuthService {
+    private static final String DEFAULT_BUYER_NAME = "Покупатель";
+
     private final UserDao userDao;
 
     public AuthService() {
@@ -22,20 +25,27 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest login) throws LoginException {
-        String email = login.email();
-        try {
-            if (!userDao.existsByEmail(email)) {
-                userDao.save(new UserEntity(email));
-            }
-        } catch (DataAccessException dae) {
+        String email = login == null || login.email() == null
+                ? ""
+                : login.email().trim().toLowerCase(Locale.ROOT);
+        if (email.isEmpty()) {
             throw new LoginException("Login failed. Please try again later.");
         }
-        UserEntity user = userDao.findByEmail(email);
         try {
+            if (!userDao.existsByEmail(email)) {
+                UserEntity created = new UserEntity(email);
+                created.setName(DEFAULT_BUYER_NAME);
+                userDao.save(created);
+            }
+            UserEntity user = userDao.findByEmail(email);
+            if (user == null) {
+                throw new LoginException("Login failed. Please try again later.");
+            }
             return new LoginResponse(TokenWorker.generateToken(user));
+        } catch (DataAccessException dae) {
+            throw new LoginException("Login failed. Please try again later.");
         } catch (IllegalArgumentException e) {
             throw new LoginException("Generate token failed. Please try again later.");
         }
     }
-
 }

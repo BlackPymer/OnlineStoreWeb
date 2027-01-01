@@ -15,7 +15,7 @@
                 <a class="btn btn--ghost btn--large" href="<c:url value='/cart'/>">Перейти в корзину</a>
             </div>
             <div class="hero-stats" aria-label="Преимущества магазина">
-                <div><strong>3</strong><span>категории</span></div>
+                <div><strong><c:out value="${categories.size()}"/></strong><span>категории</span></div>
                 <div><strong>100%</strong><span>живые цены</span></div>
                 <div><strong>24/7</strong><span>приём заказов</span></div>
             </div>

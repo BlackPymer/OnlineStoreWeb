@@ -50,7 +50,21 @@ class AuthServiceTest {
         ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
         verify(userDao).save(captor.capture());
         assertEquals("alice@example.com", captor.getValue().getEmail());
+        assertEquals("Покупатель", captor.getValue().getName());
         assertEquals("alice@example.com", TokenWorker.decryptToken(response.token()));
+    }
+
+    @Test
+    void loginNormalizesEmailCaseAndSpaces() throws Exception {
+        UserEntity user = new UserEntity("bob@example.com");
+        user.setName("Боб");
+        when(userDao.existsByEmail("bob@example.com")).thenReturn(true);
+        when(userDao.findByEmail("bob@example.com")).thenReturn(user);
+
+        LoginResponse response = authService.login(new LoginRequest("  BOB@Example.com "));
+
+        verify(userDao, never()).save(any());
+        assertEquals("bob@example.com", TokenWorker.decryptToken(response.token()));
     }
 
     @Test

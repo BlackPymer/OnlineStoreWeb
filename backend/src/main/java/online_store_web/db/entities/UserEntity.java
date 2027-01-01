@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Entity
 @Table(name = "users")
@@ -13,10 +12,10 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(name = "email", unique = true, nullable = false)
+    @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(name="name",nullable = false)
+    @Column(nullable = false)
     private String name;
 
     protected UserEntity() {
@@ -55,14 +54,15 @@ public class UserEntity {
     private List<OrderEntity> orders = new ArrayList<>();
 
     @Override
-    public boolean equals(Object other) {
-        if (other == null) return false;
-        if (!(other instanceof UserEntity that)) return false;
-        return id == that.id && email.equals(that.email);
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof UserEntity other)) return false;
+        if (this.id == 0L || other.id == 0L) return false;
+        return this.id == other.id;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, email);
+        return Long.hashCode(this.id);
     }
 }

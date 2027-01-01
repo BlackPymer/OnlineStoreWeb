@@ -69,8 +69,12 @@ public class OrderService {
             for (Map.Entry<Long, Integer> entry : cart.getItems().entrySet()) {
                 ProductEntity product = productDao.getProduct(entry.getKey());
                 if (product == null) {
-                    throw new OrderCreatingException(
-                            "товара с ID " + entry.getKey() + " больше нет в продаже");
+                    String snapshotName = cart.getProductName(entry.getKey());
+                    if (snapshotName != null && !snapshotName.isBlank()) {
+                        throw new OrderCreatingException(
+                                "товара «" + snapshotName + "» больше нет в продаже");
+                    }
+                    throw new OrderCreatingException("товара больше нет в продаже");
                 }
 
                 int quantity = entry.getValue();

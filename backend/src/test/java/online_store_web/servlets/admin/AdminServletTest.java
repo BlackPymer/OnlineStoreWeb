@@ -330,7 +330,7 @@ class AdminServletTest {
 
         servlet.doPost(request, response);
 
-        verify(session).setAttribute("errors", List.of("db down"));
+        verify(session).setAttribute("errors", List.of("не удалось сохранить товар"));
         verify(response).setHeader("Location", "/admin/products/edit?id=1");
     }
 

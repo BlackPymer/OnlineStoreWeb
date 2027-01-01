@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Objects;
 
 @Entity
 @Table(name = "orders")
@@ -113,13 +112,14 @@ public class OrderEntity {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null) return false;
+        if (this == o) return true;
         if (!(o instanceof OrderEntity other)) return false;
-        return other.id == this.id;
+        if (this.id == 0L || other.id == 0L) return false;
+        return this.id == other.id;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.id);
+        return Long.hashCode(this.id);
     }
 }

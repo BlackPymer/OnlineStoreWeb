@@ -10,6 +10,7 @@ import online_store_web.dto.cart.CartProductList;
 import online_store_web.dto.cart.CartRequestData;
 import online_store_web.dto.orders.OrderDto;
 import online_store_web.dto.orders.OrderListDto;
+import online_store_web.exceptions.cart.CartException;
 import online_store_web.exceptions.cart.CartWrongInputException;
 import online_store_web.exceptions.catalog.ProductNotFoundException;
 import online_store_web.exceptions.order.OrderCreatingException;
@@ -131,16 +132,40 @@ class BackendServicesIntegrationTest {
     @Test
     void orderServiceCreatesNewCustomerAndRejectsDeletedProduct() {
         Cart cart = new Cart();
-        cart.addItem(keyboard.getId(), 1);
+        cart.addItem(keyboard.getId(), "Клавиатура", 1);
         long id = orderService.createOrder(cart, "Алиса", "alice@example.com");
         assertEquals("Алиса", orderService.getOrder(id).buyerName());
 
         Cart broken = new Cart();
-        broken.addItem(9999L, 1);
+        cartService.addToCart(new CartRequestData(broken, keyboard.getId(), 2));
+        catalogService.deleteProduct(keyboard.getId());
         OrderCreatingException ex = assertThrows(OrderCreatingException.class,
                 () -> orderService.createOrder(broken, "Алиса", "alice@example.com"));
-        assertTrue(ex.getMessage().contains("больше нет в продаже"));
+        assertEquals("товара «Клавиатура» больше нет в продаже", ex.getMessage());
+        assertTrue(broken.hasItem(keyboard.getId()));
         assertEquals(2, orderService.getAllOrders().orders().size());
+    }
+
+    @Test
+    void updateCartRejectsMissingPositionAndRemovesDeletedProduct() {
+        Cart cart = new Cart();
+        cartService.addToCart(new CartRequestData(cart, mouse.getId(), 2));
+        cartService.addToCart(new CartRequestData(cart, keyboard.getId(), 1));
+
+        CartException missing = assertThrows(CartException.class,
+                () -> cartService.updateCart(new CartRequestData(cart, 9999L, 3)));
+        assertEquals("товар не найден в корзине", missing.getMessage());
+        assertEquals(2, cart.getItemQuantity(mouse.getId()));
+        assertFalse(cart.hasItem(9999L));
+
+        catalogService.deleteProduct(mouse.getId());
+        assertTrue(cartService.updateCart(new CartRequestData(cart, mouse.getId(), 5)));
+        assertFalse(cart.hasItem(mouse.getId()));
+        assertTrue(cart.hasItem(keyboard.getId()));
+
+        long orderId = orderService.createOrder(cart, "Алиса", "alice@example.com");
+        assertEquals("Клавиатура", orderService.getOrder(orderId).items().get(0).productName());
+        assertEquals(1, orderService.getOrder(orderId).items().size());
     }
 
     @Test
@@ -148,5 +173,16 @@ class BackendServicesIntegrationTest {
         String token = authService.login(new online_store_web.dto.auth.LoginRequest("bob@example.com")).token();
 
         assertEquals("bob@example.com", TokenWorker.decryptToken(token));
+    }
+
+    @Test
+    void authServiceCreatesNewBuyerWithDefaultName() throws Exception {
+        String token = authService.login(new online_store_web.dto.auth.LoginRequest("  New@Example.com ")).token();
+
+        assertEquals("new@example.com", TokenWorker.decryptToken(token));
+        UserEntity created = new online_store_web.db.hibernate.dao.HibernateUserDao().findByEmail("NEW@example.com");
+        assertNotNull(created);
+        assertEquals("Покупатель", created.getName());
+        assertEquals(2, TestDb.count("UserEntity"));
     }
 }

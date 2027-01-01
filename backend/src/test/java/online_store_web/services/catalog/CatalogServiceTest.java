@@ -167,7 +167,7 @@ class CatalogServiceTest {
 
         assertEquals("Клавиатура Pro", entity.getName());
         assertEquals("new description", entity.getDescription());
-        assertEquals(new BigDecimal("70.50"), entity.getPrice());
+        assertEquals(0, new BigDecimal("70.50").compareTo(entity.getPrice()));
         assertSame(category, entity.getCategory());
         verify(productDao).updateProduct(entity);
     }
@@ -212,7 +212,7 @@ class CatalogServiceTest {
         ProductEntity saved = captor.getValue();
         assertEquals("Наушники", saved.getName());
         assertEquals("Беспроводные", saved.getDescription());
-        assertEquals(new BigDecimal("150.00"), saved.getPrice());
+        assertEquals(0, new BigDecimal("150.00").compareTo(saved.getPrice()));
         assertSame(category, saved.getCategory());
     }
 

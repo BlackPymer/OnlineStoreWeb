@@ -21,9 +21,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet("/admin/*")
 public class AdminServlet extends HttpServlet {
+    private static final Logger LOG = Logger.getLogger(AdminServlet.class.getName());
     private static final String[] FORM_KEYS = {"name", "price", "categoryId", "description"};
 
     private final OrderService orderService;
@@ -273,9 +276,8 @@ public class AdminServlet extends HttpServlet {
         } catch (ProductNotFoundException e) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
         } catch (OnlineStoreWebException e) {
-            WebUtils.setErrors(request, List.of(e.getMessage() == null
-                    ? "не удалось сохранить товар"
-                    : e.getMessage()));
+            LOG.log(Level.SEVERE, "Не удалось сохранить товар", e);
+            WebUtils.setErrors(request, List.of("не удалось сохранить товар"));
             WebUtils.setForm(request, form);
             String back = productId == null
                     ? "/admin/products/new"
@@ -297,6 +299,7 @@ public class AdminServlet extends HttpServlet {
         } catch (ProductNotFoundException e) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
         } catch (OnlineStoreWebException e) {
+            LOG.log(Level.SEVERE, "Не удалось удалить товар id=" + id, e);
             WebUtils.setErrors(request, List.of("не удалось удалить товар"));
             WebUtils.redirect303(request, response, "/admin/products");
         }

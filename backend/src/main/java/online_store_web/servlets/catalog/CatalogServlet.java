@@ -29,11 +29,20 @@ public class CatalogServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         String pathInfo = req.getPathInfo();
-        switch (pathInfo) {
-            case null -> showCategories(req, resp);
-            case String s when s.matches("/\\d+") -> showCatalogPage(req, resp, s);
-            default -> resp.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
+        if (pathInfo == null) {
+            showCategories(req, resp);
+            return;
         }
+        if (pathInfo.matches("/\\d+")) {
+            showCatalogPage(req, resp, pathInfo);
+            return;
+        }
+        if (pathInfo.matches("/[^/]+")) {
+            // нечисловой categoryId в пути — 400 по контракту
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "некорректный id");
+            return;
+        }
+        resp.sendError(HttpServletResponse.SC_NOT_FOUND, "не найдено");
     }
 
     private void showCategories(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {

@@ -53,7 +53,7 @@
                         <option value="">Выберите категорию</option>
                         <c:forEach var="category" items="${categories}">
                             <option value="${category.id}"
-                                    <c:if test="${form.categoryId == category.id}">selected</c:if>>
+                                    <c:if test="${form.categoryId eq category.id.toString()}">selected</c:if>>
                                 <c:out value="${category.name}"/>
                             </option>
                         </c:forEach>

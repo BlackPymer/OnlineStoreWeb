@@ -112,6 +112,7 @@ class CartServiceTest {
         cartService.addToCart(new CartRequestData(cart, 1L, 3));
 
         assertEquals(3, cart.getItemQuantity(1L));
+        assertEquals("Мышь", cart.getProductName(1L));
     }
 
     @Test
@@ -168,7 +169,7 @@ class CartServiceTest {
         CartException ex = assertThrows(CartException.class,
                 () -> cartService.addToCart(new CartRequestData(cart, 1L, 1)));
 
-        assertEquals("товара с ID 1 больше нет в продаже", ex.getMessage());
+        assertEquals("товар больше не продаётся", ex.getMessage());
         assertTrue(cart.getItems().isEmpty());
     }
 
@@ -210,37 +211,64 @@ class CartServiceTest {
     }
 
     @Test
-    void updateCartRejectsDeletedProduct() {
+    void updateCartRemovesDeletedProductAndReportsIt() {
         when(productDao.getProduct(1L)).thenReturn(null);
         Cart cart = new Cart();
-        cart.addItem(1L, 2);
+        cart.addItem(1L, "Мышь", 2);
 
-        CartException ex = assertThrows(CartException.class,
+        boolean removedMissingProducts = cartService.updateCart(new CartRequestData(cart, 1L, 3));
+
+        assertTrue(removedMissingProducts);
+        assertFalse(cart.hasItem(1L));
+        assertNull(cart.getProductName(1L));
+    }
+
+    @Test
+    void updateCartRejectsPositionMissingFromCart() {
+        Cart cart = new Cart();
+        cart.addItem(2L, "Коврик", 4);
+
+        CartWrongInputException ex = assertThrows(CartWrongInputException.class,
                 () -> cartService.updateCart(new CartRequestData(cart, 1L, 3)));
 
-        assertEquals("товара с ID 1 больше нет в продаже", ex.getMessage());
-        assertEquals(2, cart.getItemQuantity(1L));
+        assertEquals("товар не найден в корзине", ex.getMessage());
+        assertFalse(cart.hasItem(1L));
+        assertEquals(4, cart.getItemQuantity(2L));
+        verifyNoInteractions(productDao);
     }
 
     @Test
     void updateCartWrapsDataAccessException() {
         when(productDao.getProduct(1L)).thenThrow(new DataAccessException("db down", new RuntimeException()));
         Cart cart = new Cart();
+        cart.addItem(1L, "Мышь", 2);
 
         CartException ex = assertThrows(CartException.class,
                 () -> cartService.updateCart(new CartRequestData(cart, 1L, 3)));
 
         assertEquals("Не удалось получить доступ к товарам", ex.getMessage());
+        assertEquals(2, cart.getItemQuantity(1L));
     }
 
     @Test
     void removeCartRemovesItem() {
         Cart cart = new Cart();
-        cart.addItem(1L, 2);
+        cart.addItem(1L, "Мышь", 2);
 
-        cartService.removeCart(new CartRequestData(cart, 1L, null));
+        boolean removed = cartService.removeCart(new CartRequestData(cart, 1L, null));
 
+        assertTrue(removed);
         assertFalse(cart.getItems().containsKey(1L));
+        verifyNoInteractions(productDao);
+    }
+
+    @Test
+    void removeCartReportsWhenPositionWasMissing() {
+        Cart cart = new Cart();
+
+        boolean removed = cartService.removeCart(new CartRequestData(cart, 1L, null));
+
+        assertFalse(removed);
         verifyNoInteractions(productDao);
     }
 }

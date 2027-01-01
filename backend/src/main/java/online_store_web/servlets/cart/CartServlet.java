@@ -129,8 +129,8 @@ public class CartServlet extends HttpServlet {
         }
 
         try {
-            cartService.updateCart(new CartRequestData(cart, productId, quantity));
-            WebUtils.setFlash(request, "Количество обновлено");
+            boolean removedMissingProducts = cartService.updateCart(new CartRequestData(cart, productId, quantity));
+            WebUtils.setFlash(request, removedMissingProducts ? MISSING_PRODUCTS_MESSAGE : "Количество обновлено");
         } catch (CartException e) {
             WebUtils.setErrors(request, List.of(e.getMessage()));
         }
@@ -149,8 +149,10 @@ public class CartServlet extends HttpServlet {
         }
 
         try {
-            cartService.removeCart(new CartRequestData(cart, productId, null));
-            WebUtils.setFlash(request, "Товар убран из корзины");
+            boolean removed = cartService.removeCart(new CartRequestData(cart, productId, null));
+            if (removed) {
+                WebUtils.setFlash(request, "Товар убран из корзины");
+            }
         } catch (CartException e) {
             WebUtils.setErrors(request, List.of(e.getMessage()));
         }

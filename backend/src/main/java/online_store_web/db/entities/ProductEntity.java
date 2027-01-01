@@ -70,15 +70,15 @@ public class ProductEntity {
     }
 
     @Override
-
-    public boolean equals(Object obj) {
-        if (obj == null) return false;
-        if (!(obj instanceof ProductEntity other)) return false;
-        return Objects.equals(this.id, other.id) && Objects.equals(this.name, other.name);
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ProductEntity other)) return false;
+        if (this.id == null || other.id == null) return false;
+        return Objects.equals(this.id, other.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name);
+        return Objects.hashCode(this.id);
     }
 }

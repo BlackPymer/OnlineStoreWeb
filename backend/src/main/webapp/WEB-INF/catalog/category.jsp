@@ -35,7 +35,7 @@
                         <c:param name="productId" value="${product.id}"/>
                     </c:url>
                     <article class="product-card">
-                        <a class="product-card__media" href="${productUrl}" aria-label="Открыть товар ${product.name}">
+                        <a class="product-card__media" href="${productUrl}" aria-label="Открыть товар <c:out value='${product.name}'/>">
                             <span class="product-card__badge"><c:out value="${product.categoryName}"/></span>
                             <span class="product-card__art" aria-hidden="true">
                                 <span class="product-card__keys"></span>
